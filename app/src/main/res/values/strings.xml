@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VIS Kiosk</string>
+    <string name="error_offline">VIS ist gerade nicht erreichbar.\nNeuer Versuch läuft …</string>
+    <string name="error_no_url">Noch keine VIS-Adresse vom ioBroker.\nBitte das Setup-Skript starten und simple-api prüfen.</string>
+    <string name="setup_title">ioBroker verbinden</string>
+    <string name="setup_help">Einmal die Adresse des ioBroker eintragen. Danach kommen VIS-URL, Screensaver und Hinweise aus den Datenpunkten.</string>
+    <string name="setup_host">ioBroker-IP oder Hostname</string>
+    <string name="setup_api_port">Simple-API Port</string>
+    <string name="setup_save">Speichern</string>
+    <string name="setup_host_missing">Bitte die ioBroker-Adresse eintragen.</string>
+</resources>
