@@ -1,12 +1,14 @@
 // =====================================================================
-// VIS Kiosk Setup
-// Legt die Datenpunkte unter 0_userdata.0.VIS-Kiosk an und füllt Defaults.
+// VIS-inventwo-Kiosk Setup
+// Legt die Datenpunkte unter 0_userdata.0.VIS-inventwo-Kiosk an und füllt Defaults.
 // Die VIS-URL wird aus web sowie vis-2 bzw. vis ermittelt.
 // Vorhandene Werte bleiben erhalten, damit z. B. eine Projekt-URL nicht
-// überschrieben wird.
+// überschrieben wird. Alte Datenpunkte unter 0_userdata.0.VIS-Kiosk werden
+// übernommen, falls die neuen noch leer sind.
 // =====================================================================
 
-const CHANNEL = '0_userdata.0.VIS-Kiosk';
+const CHANNEL = '0_userdata.0.VIS-inventwo-Kiosk';
+const LEGACY_CHANNEL = '0_userdata.0.VIS-Kiosk';
 const URL_ID = CHANNEL + '.url';
 const TIMEOUT_ID = CHANNEL + '.screensaverTimeout';
 const HINT_ID = CHANNEL + '.hint';
@@ -22,13 +24,13 @@ const DEFAULT_HINT_COLOR = '#FFFFFF';
 async function main() {
     const web = findEnabledInstance('web');
     if (!web) {
-        log('VIS-Kiosk: Keine aktive web-Instanz gefunden.', 'error');
+        log('VIS-inventwo-Kiosk: Keine aktive web-Instanz gefunden.', 'error');
         return;
     }
 
     const api = findEnabledInstance('simple-api');
     if (!api) {
-        log('VIS-Kiosk: simple-api fehlt. Bitte den Adapter installieren und starten.', 'error');
+        log('VIS-inventwo-Kiosk: simple-api fehlt. Bitte den Adapter installieren und starten.', 'error');
         return;
     }
 
@@ -36,7 +38,7 @@ async function main() {
     const apiNative = api.native || {};
     const host = HOST_OVERRIDE || hostFromBind(webNative.bind) || detectLanIp();
     if (!host) {
-        log('VIS-Kiosk: Keine LAN-IP gefunden. HOST_OVERRIDE im Skript setzen.', 'warn');
+        log('VIS-inventwo-Kiosk: Keine LAN-IP gefunden. HOST_OVERRIDE im Skript setzen.', 'warn');
         return;
     }
 
@@ -87,20 +89,50 @@ async function main() {
         role: 'value.port',
         desc: 'Port der Simple-API'
     }, true);
+    await migrateLegacy({
+        url: visUrl,
+        screensaverTimeout: DEFAULT_TIMEOUT,
+        hint: '',
+        hintColor: DEFAULT_HINT_COLOR,
+        host: host,
+        apiPort: apiInfo.port
+    });
 
     if (isTrue(webNative.auth)) {
-        log('VIS-Kiosk: web hat Authentifizierung aktiv. Die Tablet-App erwartet aktuell VIS ohne Login.', 'warn');
+        log('VIS-inventwo-Kiosk: web hat Authentifizierung aktiv. Die Tablet-App erwartet aktuell VIS ohne Login.', 'warn');
     }
     if (apiInfo.auth) {
-        log('VIS-Kiosk: simple-api hat Authentifizierung aktiv. Die Tablet-App erwartet aktuell einen Zugriff ohne Login.', 'warn');
+        log('VIS-inventwo-Kiosk: simple-api hat Authentifizierung aktiv. Die Tablet-App erwartet aktuell einen Zugriff ohne Login.', 'warn');
     }
     if (apiInfo.secure) {
-        log('VIS-Kiosk: simple-api läuft mit HTTPS. Die Tablet-App spricht die Simple-API aktuell per HTTP an.', 'warn');
+        log('VIS-inventwo-Kiosk: simple-api läuft mit HTTPS. Die Tablet-App spricht die Simple-API aktuell per HTTP an.', 'warn');
     }
 
-    log('VIS-Kiosk bereit. URL=' + visUrl + '  API=' + host + ':' + apiInfo.port);
+    log('VIS-inventwo-Kiosk bereit. URL=' + visUrl + '  API=' + host + ':' + apiInfo.port);
     log('Am Tablet beim ersten Start ' + host + ' und Port ' + apiInfo.port + ' eintragen.');
     log('Die Projekt-URL kann danach im Datenpunkt ' + URL_ID + ' angepasst werden.');
+}
+
+async function migrateLegacy(defaults) {
+    const names = ['url', 'screensaverTimeout', 'hint', 'hintColor', 'host', 'apiPort'];
+    for (const name of names) {
+        const fromId = LEGACY_CHANNEL + '.' + name;
+        const toId = CHANNEL + '.' + name;
+        if (!getObject(fromId) || !getObject(toId)) {
+            continue;
+        }
+        const legacy = await getStateAsync(fromId);
+        if (!legacy || legacy.val === null || legacy.val === undefined || legacy.val === '') {
+            continue;
+        }
+        const current = await getStateAsync(toId);
+        const empty = !current || current.val === null || current.val === undefined || current.val === '';
+        const stillDefault = current && String(current.val) === String(defaults[name]);
+        if (empty || stillDefault) {
+            await setStateAsync(toId, legacy.val, true);
+            log('VIS-inventwo-Kiosk: ' + fromId + ' nach ' + toId + ' übernommen.');
+        }
+    }
 }
 
 function detectVisPath() {
@@ -110,7 +142,7 @@ function detectVisPath() {
     if (findEnabledInstance('vis')) {
         return '/vis/';
     }
-    log('VIS-Kiosk: weder vis-2 noch vis aktiv, verwende /vis-2/', 'warn');
+    log('VIS-inventwo-Kiosk: weder vis-2 noch vis aktiv, verwende /vis-2/', 'warn');
     return '/vis-2/';
 }
 
@@ -165,7 +197,7 @@ function detectLanIp() {
         const preferred = found.find(ip => ip.startsWith('192.168.') || ip.startsWith('10.') || /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip));
         return preferred || found[0] || '';
     } catch (e) {
-        log('VIS-Kiosk: LAN-IP konnte nicht gelesen werden: ' + e, 'warn');
+        log('VIS-inventwo-Kiosk: LAN-IP konnte nicht gelesen werden: ' + e, 'warn');
         return '';
     }
 }
@@ -178,7 +210,7 @@ async function ensureChannel() {
     if (!getObject(CHANNEL)) {
         await setObjectAsync(CHANNEL, {
             type: 'channel',
-            common: { name: 'VIS Kiosk' },
+            common: { name: 'VIS-inventwo-Kiosk' },
             native: {}
         });
     }
@@ -203,4 +235,4 @@ async function ensureState(id, value, common, overwrite) {
     }
 }
 
-main().catch(err => log('VIS-Kiosk Setup Fehler: ' + err, 'error'));
+main().catch(err => log('VIS-inventwo-Kiosk Setup Fehler: ' + err, 'error'));

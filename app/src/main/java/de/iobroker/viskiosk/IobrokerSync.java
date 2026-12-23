@@ -20,10 +20,12 @@ final class IobrokerSync {
         void onConfig(String url, int timeoutSec, String hint, String hintColor);
     }
 
-    private static final String STATE_URL = "0_userdata.0.VIS-Kiosk.url";
-    private static final String STATE_TIMEOUT = "0_userdata.0.VIS-Kiosk.screensaverTimeout";
-    private static final String STATE_HINT = "0_userdata.0.VIS-Kiosk.hint";
-    private static final String STATE_HINT_COLOR = "0_userdata.0.VIS-Kiosk.hintColor";
+    private static final String CHANNEL = "0_userdata.0.VIS-inventwo-Kiosk";
+    private static final String LEGACY_CHANNEL = "0_userdata.0.VIS-Kiosk";
+    private static final String STATE_URL = CHANNEL + ".url";
+    private static final String STATE_TIMEOUT = CHANNEL + ".screensaverTimeout";
+    private static final String STATE_HINT = CHANNEL + ".hint";
+    private static final String STATE_HINT_COLOR = CHANNEL + ".hintColor";
     private static final long INTERVAL_MS = 5000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -73,8 +75,21 @@ final class IobrokerSync {
         if (context == null || !Prefs.hasHost(context)) {
             return null;
         }
+        Config current = fetchChannel(context, CHANNEL);
+        if (current != null && current.url != null && !current.url.isEmpty()) {
+            return current;
+        }
+        Config legacy = fetchChannel(context, LEGACY_CHANNEL);
+        return legacy != null ? legacy : current;
+    }
+
+    private Config fetchChannel(Context context, String channel) throws Exception {
+        String urlId = channel + ".url";
+        String timeoutId = channel + ".screensaverTimeout";
+        String hintId = channel + ".hint";
+        String hintColorId = channel + ".hintColor";
         String endpoint = "http://" + Prefs.host(context) + ":" + Prefs.apiPort(context)
-                + "/getBulk/" + STATE_URL + "," + STATE_TIMEOUT + "," + STATE_HINT + "," + STATE_HINT_COLOR;
+                + "/getBulk/" + urlId + "," + timeoutId + "," + hintId + "," + hintColorId;
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
         connection.setConnectTimeout(4000);
         connection.setReadTimeout(4000);
@@ -85,14 +100,17 @@ final class IobrokerSync {
                 return null;
             }
             String body = read(connection.getInputStream());
-            String url = valueOf(body, STATE_URL, Prefs.url(context));
-            int timeout = parseTimeout(valueOf(body, STATE_TIMEOUT, String.valueOf(Prefs.timeoutSec(context))));
-            String hint = valueOf(body, STATE_HINT, Prefs.hint(context));
-            String hintColor = valueOf(body, STATE_HINT_COLOR, Prefs.hintColor(context));
+            String url = valueOf(body, urlId, "");
+            if (url == null || url.trim().isEmpty()) {
+                return null;
+            }
+            int timeout = parseTimeout(valueOf(body, timeoutId, String.valueOf(Prefs.timeoutSec(context))));
+            String hint = valueOf(body, hintId, Prefs.hint(context));
+            String hintColor = valueOf(body, hintColorId, Prefs.hintColor(context));
             if (hintColor == null || hintColor.trim().isEmpty()) {
                 hintColor = Prefs.DEFAULT_HINT_COLOR;
             }
-            return new Config(url == null ? "" : url.trim(), timeout, hint == null ? "" : hint.trim(), hintColor.trim());
+            return new Config(url.trim(), timeout, hint == null ? "" : hint.trim(), hintColor.trim());
         } finally {
             connection.disconnect();
         }

@@ -8,7 +8,7 @@ if errorlevel 1 (
   call "%USERPROFILE%\.gradle\wrapper\dists\gradle-8.14.4-all\231zbbez8dqwqz4pvbcxtcw84\gradle-8.14.4\bin\gradle.bat" -p "%~dp0." assembleRelease
   if errorlevel 1 exit /b 1
 )
-copy /Y "%~dp0app\build\outputs\apk\release\app-release.apk" "%~dp0VIS-Kiosk.apk" >nul
+copy /Y "%~dp0app\build\outputs\apk\release\app-release.apk" "%~dp0VIS-inventwo-Kiosk.apk" >nul
 echo.
-echo Fertig: %~dp0VIS-Kiosk.apk
+echo Fertig: %~dp0VIS-inventwo-Kiosk.apk
 endlocal

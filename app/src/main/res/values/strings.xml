@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VIS Kiosk</string>
+    <string name="app_name">VIS-inventwo-Kiosk</string>
     <string name="error_offline">VIS ist gerade nicht erreichbar.\nNeuer Versuch läuft …</string>
     <string name="error_no_url">Noch keine VIS-Adresse vom ioBroker.\nBitte das Setup-Skript starten und simple-api prüfen.</string>
     <string name="setup_title">ioBroker verbinden</string>

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VIS-Kiosk"
+rootProject.name = "VIS-inventwo-Kiosk"
 include(":app")
