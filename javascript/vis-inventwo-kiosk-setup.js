@@ -22,13 +22,13 @@ const DEFAULT_TIMEOUT = 120;
 const DEFAULT_HINT_COLOR = '#FFFFFF';
 
 async function main() {
-    const web = findEnabledInstance('web');
+    const web = await findEnabledInstance('web');
     if (!web) {
         log('VIS-inventwo-Kiosk: Keine aktive web-Instanz gefunden.', 'error');
         return;
     }
 
-    const api = findEnabledInstance('simple-api');
+    const api = await findEnabledInstance('simple-api');
     if (!api) {
         log('VIS-inventwo-Kiosk: simple-api fehlt. Bitte den Adapter installieren und starten.', 'error');
         return;
@@ -45,9 +45,9 @@ async function main() {
     const webPort = Number(webNative.port || 8082);
     const webSecure = isTrue(webNative.secure);
     const protocol = webSecure ? 'https' : 'http';
-    const visPath = detectVisPath();
+    const visPath = await detectVisPath();
     const visUrl = protocol + '://' + host + ':' + webPort + visPath;
-    const apiInfo = resolveApi(apiNative, webPort, webSecure);
+    const apiInfo = await resolveApi(apiNative, webPort, webSecure);
 
     await ensureChannel();
     await ensureState(URL_ID, visUrl, {
@@ -118,7 +118,7 @@ async function migrateLegacy(defaults) {
     for (const name of names) {
         const fromId = LEGACY_CHANNEL + '.' + name;
         const toId = CHANNEL + '.' + name;
-        if (!getObject(fromId) || !getObject(toId)) {
+        if (!(await objectExists(fromId)) || !(await objectExists(toId))) {
             continue;
         }
         const legacy = await getStateAsync(fromId);
@@ -135,20 +135,24 @@ async function migrateLegacy(defaults) {
     }
 }
 
-function detectVisPath() {
-    if (findEnabledInstance('vis-2')) {
+async function detectVisPath() {
+    if (await findEnabledInstance('vis-2')) {
         return '/vis-2/';
     }
-    if (findEnabledInstance('vis')) {
+    if (await findEnabledInstance('vis')) {
         return '/vis/';
     }
     log('VIS-inventwo-Kiosk: weder vis-2 noch vis aktiv, verwende /vis-2/', 'warn');
     return '/vis-2/';
 }
 
-function findEnabledInstance(adapter) {
+async function findEnabledInstance(adapter) {
     for (let i = 0; i < 10; i++) {
-        const obj = getObject('system.adapter.' + adapter + '.' + i);
+        const id = 'system.adapter.' + adapter + '.' + i;
+        if (!(await objectExists(id))) {
+            continue;
+        }
+        const obj = getObject(id);
         if (obj && obj.common && obj.common.enabled) {
             return obj;
         }
@@ -156,10 +160,11 @@ function findEnabledInstance(adapter) {
     return null;
 }
 
-function resolveApi(apiNative, webPort, webSecure) {
+async function resolveApi(apiNative, webPort, webSecure) {
     const webInstance = apiNative.webInstance;
     if (webInstance) {
-        const web = getObject('system.adapter.' + webInstance);
+        const webId = webInstance.indexOf('system.adapter.') === 0 ? webInstance : 'system.adapter.' + webInstance;
+        const web = (await objectExists(webId)) ? getObject(webId) : null;
         const native = web && web.native ? web.native : {};
         return {
             port: Number(native.port || webPort),
@@ -206,8 +211,14 @@ function isTrue(value) {
     return value === true || value === 'true' || value === 1 || value === '1';
 }
 
+function objectExists(id) {
+    return new Promise(resolve => {
+        existsObject(id, (err, isExists) => resolve(!err && isExists === true));
+    });
+}
+
 async function ensureChannel() {
-    if (!getObject(CHANNEL)) {
+    if (!(await objectExists(CHANNEL))) {
         await setObjectAsync(CHANNEL, {
             type: 'channel',
             common: { name: 'VIS-inventwo-Kiosk' },
@@ -223,7 +234,7 @@ async function ensureState(id, value, common, overwrite) {
         def: value
     }, common);
 
-    if (!getObject(id)) {
+    if (!(await objectExists(id))) {
         await createStateAsync(id, value, false, fullCommon);
         return;
     }
