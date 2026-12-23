@@ -1,3 +1,5 @@
+![VIS-inventwo-Kiosk](img/icon.png)
+
 # VIS-inventwo-Kiosk
 
 Schlanker Kiosk-Browser für ein Android-Wandtablet. Die App zeigt die ioBroker-VIS und legt nach einer Wartezeit einen Screensaver mit Uhrzeit und Datum darüber.
