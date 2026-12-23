@@ -1,4 +1,4 @@
-![VIS-inventwo-Kiosk](img/icon.png)
+![VIS-inventwo-Kiosk](img/icon-preview-circle.png)
 
 # VIS-inventwo-Kiosk
 
