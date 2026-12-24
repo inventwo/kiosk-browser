@@ -6,6 +6,9 @@ Schlanker Kiosk-Browser für ein Android-Wandtablet. Die App zeigt die ioBroker-
 
 Die VIS-Adresse liegt **nicht** fest in der APK. Nach der Einrichtung liest das Tablet URL, Screensaver-Zeit, Hinweistext und Hinweisfarbe aus ioBroker-Datenpunkten.
 
+## Achtung:
+Dies ist KEIN Adapter, hier stellen wir nur die apk und das Javascript zur Verfügung!
+
 ## Voraussetzungen
 
 - Android 8 oder neuer, getestet auf Android 12
